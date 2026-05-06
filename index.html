@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+
+  <head>
+    <title>File Upload System</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+  </head>
+
+  <body>
+
+    <h2>Upload File</h2>
+
+    <input type="file" id="fileInput">
+    <button onclick="uploadFile()">Upload</button>
+
+    <h3>Uploaded Files:</h3>
+    <ul id="fileList"></ul>
+
+    <script>
+      // Supabase config
+      const client = supabase.createClient(
+        "https://lsvzcdpfkwtiidpmqsti.supabase.co",
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxzdnpjZHBma3d0aWlkcG1xc3RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgwNTM2NzAsImV4cCI6MjA5MzYyOTY3MH0.h1BIx59Kuwu0SvhuWpWgQ0bXMYsdt6zqaxE85kKjbDA"
+      );
+
+      // Upload function
+      async function uploadFile() {
+        const file = document.getElementById("fileInput").files[0];
+
+        if (!file) {
+          alert("Please select file!");
+          return;
+        }
+
+        // File size validation (2MB)
+        if (file.size > 2 * 1024 * 1024) {
+          alert("File size must be less than 2MB");
+          return;
+        }
+
+        const { data, error } = await client.storage
+          .from("my-files")
+          .upload(file.name, file);
+
+        if (error) {
+          alert("Upload failed: " + error.message);
+          console.log(error);
+        } else {
+          alert("File uploaded successfully!");
+          displayFiles();
+        }
+      }
+
+
+      async function displayFiles() {
+        const { data, error } = await client.storage
+          .from("my-files")
+          .list();
+
+        const list = document.getElementById("fileList");
+        list.innerHTML = "";
+
+        if (error) {
+          console.log(error);
+          return;
+        }
+
+        data.forEach(file => {
+          const url = client.storage
+            .from("my-files")
+            .getPublicUrl(file.name).data.publicUrl;
+
+          const li = document.createElement("li");
+          li.innerHTML = `<a href="${url}" target="_blank">${file.name}</a>`;
+          list.appendChild(li);
+        });
+      }
+
+
+      displayFiles();
+    </script>
+
+  </body>
+
+</html>
